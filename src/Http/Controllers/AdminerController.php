@@ -48,6 +48,23 @@ class AdminerController extends Controller
                 break;
         }
 
+        // Close Laravel session so Adminer can manage its own PHP session.
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        // Ensure PHP native sessions (used by Adminer) are writable.
+        $sessionPath = storage_path('framework/sessions');
+        if (!is_dir($sessionPath) || !is_writable($sessionPath)) {
+            $sessionPath = sys_get_temp_dir();
+        }
+        if (is_dir($sessionPath) && is_writable($sessionPath)) {
+            ini_set('session.save_path', $sessionPath);
+        }
+
+        // Use a separate session name to avoid conflict with Laravel.
+        session_name('adminer_sid');
+
         // Ensure Adminer sees the full request URI (including subfolder prefix)
         // so its session/cookie path matches the actual route.
         $uri = request()->getRequestUri();
